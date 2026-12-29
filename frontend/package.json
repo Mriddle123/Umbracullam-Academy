@@ -1,0 +1,24 @@
+{
+  "name": "umbracullam-academy-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "seed": "node scripts/seed.mjs",
+    "dev": "npm run seed && vite",
+    "build": "npm run seed && vite build",
+    "typecheck": "npm run seed && tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": { "react": "^19.2.0", "react-dom": "^19.2.0" },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "^5.9.0",
+    "vite": "^7.1.0"
+  },
+  "engines": { "node": ">=22.13" }
+}

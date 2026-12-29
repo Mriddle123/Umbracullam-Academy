@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: umbracullam-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter # A persistent disk needs a paid plan. Without one, edits and enquiries are lost on restart.
+    healthCheckPath: /api/health
+    disk: { name: data, mountPath: /data, sizeGB: 1 }
+    envVars:
+      - { key: DATABASE_PATH, value: /data/academy.db }
+      - { key: TRUST_PROXY, value: "1" }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: CORS_ORIGINS, sync: false }
+      - { key: ADMIN_EMAIL, sync: false }
+      - { key: ADMIN_PASSWORD, sync: false }

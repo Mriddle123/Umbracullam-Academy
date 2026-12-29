@@ -1,0 +1,19 @@
+{
+  "name": "umbracullam-academy-backend",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "prebuild": "node ../shared/build-seed.mjs",
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "seed": "npm run build && node dist/seed.js",
+    "user": "node dist/user.js",
+    "start": "node dist/server.js",
+    "dev": "npm run build && node --watch dist/server.js",
+    "test": "npm run build && node --test test/api.test.mjs"
+  },
+  "dependencies": { "express": "^5.1.0" },
+  "devDependencies": { "@types/express": "^5.0.0", "@types/node": "^22.13.0", "typescript": "^5.9.0" },
+  "engines": { "node": ">=22.13" }
+}
