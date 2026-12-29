@@ -21,7 +21,7 @@ function known(all: ElementLod['info'], lod: Lod): ElementLod['info'] {
 export function Workbench({ scene }: { scene: 'plenum' | 'riser' }) {
   const { content } = useStore(), s = SCENES[scene];
   const [layers, setLayers] = useState(TRADES), [picked, setPicked] = useState<string | null>(null), [lod, setLod] = useState<Lod>(300);
-  const list = content.elements.filter((e) => e.id !== 'clash-pipe' && (scene === 'riser') === e.id.startsWith('riser'));
+  const list = content.elements.filter((e) => e.id !== 'clash-pipe' && !e.id.startsWith('el-') && (scene === 'riser') === e.id.startsWith('riser'));
   const el = list.find((e) => e.id === (picked ?? s.first)) ?? list[0], n = LODS.indexOf(lod), level = LEVELS[lod], data = ELEMENT_LOD[el.id];
   const trade = content.disciplines.find((d) => d.id === el.trade), course = content.courses.find((c) => c.discipline === el.trade), pin = s.pins.indexOf(el.id), info = known(data.info, lod);
   return (

@@ -10,7 +10,7 @@ export const SERVICES = ['mechanical', 'electrical', 'plumbing', 'fire', 'elv'];
 export const TRADES = ['architecture', 'structure', ...SERVICES];
 interface Props {
   scene: string; camera: string; layers: string[]; elements: ElementInfo[]; show?: string[]; hide?: string[]; focus?: string[]; callouts?: string[];
-  selected?: string | null; onSelect?: (id: string | null) => void; wheel?: boolean; controls?: boolean; label: string; lod?: Lod; pins?: string[]; pinned?: string | null;
+  selected?: string | null; onSelect?: (id: string | null) => void; wheel?: boolean; controls?: boolean; label: string; lod?: Lod; pins?: string[]; pinned?: string | null; explode?: number;
 }
 const none: string[] = [];
 /** Supports and firestopping span several trades, so they appear once enough trades are on. */
@@ -24,7 +24,7 @@ function isVisible(p: Part, layers: string[], show: string[], hide: string[], ca
   if (p.id === 'firestop') return services > 2 && layers.includes('architecture');
   return layers.includes(p.trade);
 }
-export function Viewer({ scene, camera, layers, elements, show = none, hide = none, focus = none, callouts = none, selected = null, onSelect, wheel = false, controls = true, label, lod = 400, pins = none, pinned = null }: Props) {
+export function Viewer({ scene, camera, layers, elements, show = none, hide = none, focus = none, callouts = none, selected = null, onSelect, wheel = false, controls = true, label, lod = 400, pins = none, pinned = null, explode = 0 }: Props) {
   const box = useRef<HTMLDivElement>(null), canvas = useRef<HTMLCanvasElement>(null), engine = useRef<Engine | null>(null), marks = useRef(new Map<string, HTMLElement>());
   const built = useRef<Lod>(lod);
   const [failed, setFailed] = useState(false);
@@ -37,7 +37,7 @@ export function Viewer({ scene, camera, layers, elements, show = none, hide = no
     try { e = new Engine(canvas.current!, scenes[scene].build(lod), scenes[scene].cameras[camera] ?? scenes[scene].cameras.hero); } catch { setFailed(true); return; }
     engine.current = e; built.current = lod;
     e.onFrame = () => marks.current.forEach((el, id) => {
-      const key = id.replace('pin:', ''), part = e.parts.find((p) => p.id === key), at = part && part.count > 0 && (!id.startsWith('pin:') || e.state.visible(part)) && e.project(part.anchor);
+      const key = id.replace('pin:', ''), part = e.parts.find((p) => p.id === key), at = part && part.count > 0 && (!id.startsWith('pin:') || e.state.visible(part)) && e.project(e.anchor(part));
       el.style.pointerEvents = at && id.startsWith('pin:') ? 'auto' : 'none'; el.style.visibility = at ? 'visible' : 'hidden';
       if (!at || at[0] < 0 || at[0] > 1 || at[1] < 0 || at[1] > 1) { el.style.opacity = '0'; return; }
       el.style.opacity = '1'; el.style.left = `${at[0] * 100}%`; el.style.top = `${at[1] * 100}%`;
@@ -49,10 +49,10 @@ export function Viewer({ scene, camera, layers, elements, show = none, hide = no
   }, [scene]);
   useEffect(() => { if (engine.current && built.current !== lod) { built.current = lod; engine.current.swap(scenes[scene].build(lod)); } }, [scene, lod]);
   useEffect(() => { const c = scenes[scene].cameras; engine.current?.flyTo(c[camera] ?? c.hero); }, [scene, camera]);
-  const key = JSON.stringify([layers, show, hide, focus, callouts, selected]);
+  const key = JSON.stringify([layers, show, hide, focus, callouts, selected, explode]);
   useEffect(() => {
     const e = engine.current; if (!e) return;
-    e.set({ visible: (p) => isVisible(p, layers, show, hide, callouts), focus, selected });
+    e.set({ visible: (p) => isVisible(p, layers, show, hide, callouts), focus, selected, explode });
     setNames([...new Set([...callouts, ...(selected ? [selected] : [])])].filter((id) => e.parts.some((p) => p.id === id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, scene]);

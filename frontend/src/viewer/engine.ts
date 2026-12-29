@@ -4,12 +4,12 @@ import type { Camera } from './scenes';
 
 const VS = `#version 300 es
 layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in vec3 c; layout(location=3) in vec3 m;
-uniform mat4 VP, LVP; out vec3 wp, wn, col, mt; out vec4 lp;
-void main(){ wp=p; wn=n; col=c; mt=m; lp=LVP*vec4(p+n*.012,1.); gl_Position=VP*vec4(p,1.); }`;
+uniform mat4 VP, LVP; uniform vec3 off; out vec3 wp, wn, col, mt; out vec4 lp;
+void main(){ wp=p; wn=n; col=c; mt=m; lp=LVP*vec4(p+off+n*.012,1.); gl_Position=VP*vec4(p+off,1.); wp=p; }`;
 const FS = `#version 300 es
 precision highp float; precision highp sampler2DShadow;
 in vec3 wp, wn, col, mt; in vec4 lp; out vec4 o;
-uniform vec3 eye, sun; uniform float alpha, glow, dim; uniform sampler2DShadow sh;
+uniform vec3 eye, sun; uniform vec3 off; uniform float alpha, glow, dim, open; uniform sampler2DShadow sh;
 float h(vec3 p){ p=fract(p*.3183099+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
 float ns(vec3 x){ vec3 i=floor(x), f=fract(x); f=f*f*(3.-2.*f);
  return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+1.),f.x),f.y),f.z); }
@@ -18,7 +18,7 @@ vec3 env(vec3 d, float r){ // soft studio: floor bounce, wall band, ceiling pane
  float t=d.y*.5+.5; vec3 e=mix(vec3(.42,.43,.45),vec3(.74,.77,.81),smoothstep(.1,.9,t));
  float w=mix(.03,.45,r); float k=smoothstep(.55-w,.55+w,sin(d.x*3.+d.z*2.)*.5+.5); return e*(.42+.75*k); }
 void main(){
- vec3 N=normalize(wn), V=normalize(eye-wp); if(dot(N,V)<0.) N=-N;
+ vec3 N=normalize(wn), V=normalize(eye-wp-off); if(dot(N,V)<0.) N=-N;
  vec3 a=col; float metal=mt.x, r=mt.y; int pt=int(mt.z+.5); vec3 q=wp;
  vec2 uv=abs(N.x)>.7?q.zy:(abs(N.y)>.7?q.xz:q.xy);
  if(pt==1){ float f=fbm(q*3.); a*=.84+.32*f; float holes=smoothstep(.84,.88,ns(q*30.)); a*=1.-.12*holes; vec2 bd=abs(fract(uv/vec2(1.2,.6))-.5); a*=1.-.1*smoothstep(.494,.499,max(bd.x,bd.y)); }
@@ -33,7 +33,7 @@ void main(){
  vec3 F0=mix(vec3(.04),a,metal); vec3 F=F0+(1.-F0)*pow(1.-vh,5.); vec3 sp=D*G*F/(4.*nl*nv+1e-3);
  float s=0.; vec3 l=lp.xyz/lp.w*.5+.5; if(all(greaterThan(l,vec3(0.)))&&all(lessThan(l,vec3(1.)))){ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++) s+=texture(sh,vec3(l.xy+vec2(x,y)*.0007,l.z-.0012)); s/=9.; } else s=1.;
  vec3 lit=((1.-F)*(1.-metal)*a/3.1416+sp)*nl*s*vec3(2.55,2.45,2.3);
- float up=N.y*.5+.5; float occ=mix(.62,1.,smoothstep(4.05,2.7,wp.y+max(-N.y,0.)*.2)); 
+ float up=N.y*.5+.5; float occ=max(open,mix(.62,1.,smoothstep(4.05,2.7,wp.y+max(-N.y,0.)*.2))); 
  lit+=a*(1.-metal)*mix(vec3(.27,.275,.29),vec3(.33,.35,.385),up)*occ;
  vec3 R=reflect(-V,N); vec3 Fr=F0+(max(vec3(1.-r),F0)-F0)*pow(1.-nv,5.); lit+=env(R,r)*Fr*mix(1.,.75,r)*occ;
  vec3 f2=normalize(vec3(-L.x,.2,L.z)); lit+=a*(1.-metal)*max(dot(N,f2),0.)*.18;
@@ -45,7 +45,7 @@ precision mediump float; void main(){}`;
 const PICK_FS = `#version 300 es
 precision highp float; uniform float id; out vec4 o; void main(){ o=vec4(id/255.,0.,0.,1.); }`;
 
-export interface ViewState { visible: (p: Part) => boolean; focus: string[]; selected: string | null }
+export interface ViewState { visible: (p: Part) => boolean; focus: string[]; selected: string | null; explode: number }
 interface Prog { p: WebGLProgram; u: (n: string) => WebGLUniformLocation | null }
 
 /** Small WebGL2 renderer: shadow map, physically based shading and element picking. */
@@ -59,7 +59,8 @@ export class Engine {
   private raf = 0; private last = 0; private dead = false; private shadowKey = '';
   private vp: Float32Array = new Float32Array(16); private eye: V3 = [0, 0, 0];
   private sun: V3; private lvp: Float32Array;
-  state: ViewState = { visible: (p) => !p.hiddenByDefault, focus: [], selected: null };
+  state: ViewState = { visible: (p) => !p.hiddenByDefault, focus: [], selected: null, explode: 0 };
+  private ex = 0; private studio = false;
   parts: Part[]; onFrame: () => void = () => {};
   still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -72,7 +73,8 @@ export class Engine {
     this.vbo = gl.createBuffer()!; gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scene.data), gl.STATIC_DRAW);
     for (let i = 0; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 3, gl.FLOAT, false, STRIDE * 4, i * 12); }
     const tall = this.parts.some((p) => p.id.startsWith('riser'));
-    this.sun = norm(tall ? [-0.5, 0.45, 1] : [-0.55, -0.12, 1]);
+    this.studio = this.parts.some((p) => p.id.startsWith('el-'));
+    this.sun = norm(this.studio ? [-0.55, 0.6, 1] : tall ? [-0.5, 0.45, 1] : [-0.55, -0.12, 1]);
     const mid: V3 = tall ? [0, 3.4, 0] : [0, 2.4, 0];
     this.lvp = multiply(ortho(tall ? 5.4 : 5.2, 0.1, 24), lookAt(add(mid, mul(this.sun, 12)), mid));
     this.shadowTex = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, this.shadowTex);
@@ -120,6 +122,8 @@ export class Engine {
       const v = a < goal ? Math.min(goal, a + step) : Math.max(goal, a - step);
       this.alpha.set(p.id, v); if (v !== goal) busy = true;
     }
+    const xg = this.state.explode, xs = this.still ? 1 : 1 - Math.exp(-dt * 4);
+    this.ex += (xg - this.ex) * xs; if (Math.abs(xg - this.ex) > 0.002) busy = true; else this.ex = xg;
     this.draw(); this.onFrame();
     if (busy) this.raf = requestAnimationFrame(this.frame);
   };
@@ -134,12 +138,12 @@ export class Engine {
     const w = Math.max(1, Math.round(c.clientWidth * dpr)), h = Math.max(1, Math.round(c.clientHeight * dpr));
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     this.camera(); gl.bindVertexArray(this.vao); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    const solid = this.parts.filter((p) => (this.alpha.get(p.id) ?? 0) > 0.5), key = solid.map((p) => p.index).join();
+    const solid = this.parts.filter((p) => (this.alpha.get(p.id) ?? 0) > 0.5), key = solid.map((p) => p.index).join() + this.ex.toFixed(3);
     if (key !== this.shadowKey) {
       this.shadowKey = key;
       gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadowFb); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.useProgram(this.depth.p); gl.uniformMatrix4fv(this.depth.u('VP'), false, this.lvp);
-      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); solid.forEach((p) => gl.drawArrays(gl.TRIANGLES, p.start, p.count)); gl.disable(gl.POLYGON_OFFSET_FILL);
+      gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 3); solid.forEach((p) => { gl.uniform3fv(this.depth.u('off'), mul(p.ex, this.ex)); gl.drawArrays(gl.TRIANGLES, p.start, p.count); }); gl.disable(gl.POLYGON_OFFSET_FILL);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -147,9 +151,10 @@ export class Engine {
     gl.uniformMatrix4fv(m.u('VP'), false, this.vp); gl.uniformMatrix4fv(m.u('LVP'), false, this.lvp);
     gl.uniform3fv(m.u('eye'), this.eye); gl.uniform3fv(m.u('sun'), this.sun);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.shadowTex); gl.uniform1i(m.u('sh'), 0);
+    gl.uniform1f(m.u('open'), this.studio ? 1 : 0);
     const { focus, selected } = this.state;
     const one = (p: Part, a: number) => {
-      gl.uniform1f(m.u('alpha'), a); gl.uniform1f(m.u('glow'), p.id === selected ? 1 : 0);
+      gl.uniform3fv(m.u('off'), mul(p.ex, this.ex)); gl.uniform1f(m.u('alpha'), a); gl.uniform1f(m.u('glow'), p.id === selected ? 1 : 0);
       gl.uniform1f(m.u('dim'), focus.length && !focus.includes(p.id) && p.id !== selected ? 0.55 : 0); gl.drawArrays(gl.TRIANGLES, p.start, p.count);
     };
     const soft: [Part, number][] = [];
@@ -167,11 +172,13 @@ export class Engine {
     gl.bindFramebuffer(gl.FRAMEBUFFER, fb); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, rb);
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(this.vao);
     gl.useProgram(this.pick.p); gl.uniformMatrix4fv(this.pick.u('VP'), false, this.vp);
-    for (const p of this.parts) if (this.state.visible(p)) { gl.uniform1f(this.pick.u('id'), p.index); gl.drawArrays(gl.TRIANGLES, p.start, p.count); }
+    for (const p of this.parts) if (this.state.visible(p)) { gl.uniform3fv(this.pick.u('off'), mul(p.ex, this.ex)); gl.uniform1f(this.pick.u('id'), p.index); gl.drawArrays(gl.TRIANGLES, p.start, p.count); }
     const px = new Uint8Array(4); gl.readPixels(Math.round(x * k), Math.round(h - y * k), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.deleteFramebuffer(fb); gl.deleteTexture(tex); gl.deleteRenderbuffer(rb); this.wake();
     return this.parts.find((p) => p.index === px[0]) ?? null;
   }
+  /** Anchor of a part, including its exploded offset. */
+  anchor(p: Part): V3 { return add(p.anchor, mul(p.ex, this.ex)); }
   /** Screen position of a world point as fractions of the canvas, or null when behind the camera. */
   project(p: V3): [number, number] | null {
     const v = this.vp, w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; if (w <= 0) return null;

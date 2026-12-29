@@ -3,7 +3,7 @@ import { add, cross, dot, len, mul, norm, sub, type V3 } from './math';
 /** Surface patterns drawn in the shader. */
 export const Pattern = { plain: 0, concrete: 1, galvanised: 2, foil: 3, block: 4, tile: 5, cable: 6 } as const;
 export interface Material { color: V3; metal: number; rough: number; pattern: number }
-export interface Part { id: string; trade: string; anchor: V3; start: number; count: number; index: number; hiddenByDefault: boolean }
+export interface Part { id: string; trade: string; anchor: V3; start: number; count: number; index: number; hiddenByDefault: boolean; /** Offset when fully exploded. */ ex: V3 }
 export const STRIDE = 12;
 
 const hex = (h: string): V3 => [1, 3, 5].map((i) => Math.pow(parseInt(h.slice(i, i + 2), 16) / 255, 2.2)) as V3;
@@ -14,10 +14,10 @@ export class Builder {
   parts: Part[] = [];
   private m: Material = mat('#cccccc');
 
-  part(id: string, trade: string, anchor: V3, draw: () => void, hiddenByDefault = false) {
+  part(id: string, trade: string, anchor: V3, draw: () => void, hiddenByDefault = false, ex: V3 = [0, 0, 0]) {
     const start = this.data.length / STRIDE;
     draw();
-    this.parts.push({ id, trade, anchor, start, count: this.data.length / STRIDE - start, index: this.parts.length + 1, hiddenByDefault });
+    this.parts.push({ id, trade, anchor, start, count: this.data.length / STRIDE - start, index: this.parts.length + 1, hiddenByDefault, ex });
   }
   use(m: Material) { this.m = m; return this; }
   private v(p: V3, n: V3) {

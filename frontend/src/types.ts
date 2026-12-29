@@ -3,15 +3,17 @@ export interface Discipline { id: string; name: string; short: string; color: st
 export interface Software { id: string; name: string }
 export interface ElementInfo { id: string; trade: string; name: string; summary: string; specs: [string, string][]; rules: string[] }
 export interface Section { id: string; title: string; body: string; items: [string, string][]; visibility: Tier }
-export interface Step { text: string; layers?: string[]; callouts?: string[]; focus?: string[]; show?: string[]; hide?: string[]; camera?: string; upto?: number; reveal?: boolean }
+export interface Step { text: string; layers?: string[]; callouts?: string[]; focus?: string[]; show?: string[]; hide?: string[]; camera?: string; upto?: number; reveal?: boolean; explode?: number }
 export type Visual =
-  | { type: 'cover' | 'scene'; scene: string; camera: string; layers: string[]; show?: string[]; hide?: string[]; focus?: string[] }
+  | { type: 'cover' | 'scene'; scene: string; camera: string; layers: string[]; show?: string[]; hide?: string[]; focus?: string[]; explode?: number }
+  | { type: 'drawing' | 'calc'; name: string }
+  | { type: 'compare'; name: string; scene: string; camera: string; layers: string[]; left: string; right: string }
   | { type: 'table'; head: string[]; rows: string[][] }
   | { type: 'flow'; nodes: [string, string][] }
   | { type: 'question'; question: string; options: string[]; answer: number }
   | { type: 'section' };
 export type Transition = 'fade' | 'push' | 'zoom' | 'none';
-export interface Slide { id: string; title: string; steps: Step[]; visual: Visual; takeaway: string; notes: string; duration: number; transition: Transition; animate: boolean; visibility: Tier }
+export interface Slide { id: string; title: string; steps: Step[]; visual: Visual; takeaway: string; notes: string; ref?: string; duration: number; transition: Transition; animate: boolean; visibility: Tier }
 export interface Module { id: string; title: string; visibility: Tier; lessons: string[]; slides: Slide[]; locked?: boolean }
 export type Mode = 'B2C' | 'B2B';
 export interface Course {

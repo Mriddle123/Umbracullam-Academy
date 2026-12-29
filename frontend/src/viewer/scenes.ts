@@ -1,3 +1,4 @@
+import { board, gland, office, earthing, room, transformer } from './electrical';
 import { Builder, mat, Pattern, type Material } from './geometry';
 import type { V3 } from './math';
 
@@ -281,4 +282,10 @@ export const scenes: Record<string, SceneDef> = {
     fire: cam([0.4, 2.95, 0.5], -28, -12, 5.4), elv: cam([-1.2, 3.2, 1.6], -32, 16, 3.2), penetration: cam([2.9, 3.15, 0], -50, -8, 4.6),
   } },
   riser: { build: riser, cameras: { hero: cam([0, 3.3, -0.4], 20, 8, 11), floor: cam([0.1, 1.8, -0.5], 14, 6, 5) } },
+  board: { build: board, cameras: { hero: cam([0, 2.4, 0.2], -28, 10, 5.3), front: cam([0, 2.4, 0], 0, 2, 5), exploded: cam([0, 2.4, 1], -48, 14, 7.8), incomer: cam([0, 3.2, 0.3], -24, 10, 3.6), bars: cam([0, 1.4, 0.2], -20, 10, 4) } },
+  transformer: { build: transformer, cameras: { hero: cam([0, 2.3, 0], -32, 12, 6.4), exploded: cam([0, 2.6, 0.6], -46, 16, 9.4), top: cam([0, 3.8, 0], -30, 24, 5.4) } },
+  gland: { build: gland, cameras: { hero: cam([0, 2.4, 0], 22, 16, 5.8), exploded: cam([0, 2.4, 0], 24, 18, 9.2), lug: cam([2.2, 2.4, 0], 30, 16, 4) } },
+  office: { build: office, cameras: { hero: cam([0, 1.9, -0.4], -24, 6, 6.8), ceiling: cam([-0.3, 2.8, -0.7], -26, 20, 5.6), below: cam([0, 2.1, -0.8], -18, -10, 6), wall: cam([-1.6, 0.9, -1.8], -14, 4, 4.4), db: cam([2.5, 1.7, -1.9], -30, 6, 3.4) } },
+  room: { build: room, cameras: { hero: cam([0, 1.5, -0.4], -30, 22, 8.6), mdb: cam([0.6, 1.4, -1.2], -22, 8, 5.6), tx: cam([-3, 1.6, -1], -34, 14, 5), ups: cam([3.2, 1.3, -1], -30, 10, 5), clear: cam([0.4, 0.8, 0.2], -24, 42, 9) } },
+  earthing: { build: earthing, cameras: { hero: cam([0, 2.2, 0], -32, 14, 8.4), roof: cam([0, 4, 0], -30, 30, 7), ground: cam([-0.5, 0.9, 1], -30, 8, 6.2), met: cam([1.2, 1.6, 1.4], -24, 8, 3.8) } },
 };

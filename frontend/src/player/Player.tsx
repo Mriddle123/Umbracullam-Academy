@@ -22,11 +22,12 @@ export function Player({ courseId, slideId }: { courseId: string; slideId?: stri
   const [rail, setRail] = useState(() => innerWidth > 1180), [outline, setOutline] = useState(false), [notes, setNotes] = useState(false), [edit, setEdit] = useState(false), [trades, setTrades] = useState(false);
   const [tool, setTool] = useState<Tool>('none'), [color, setColor] = useState(COLORS[0]), [ink, setInk] = useState<Record<string, Stroke[]>>({});
   const [layers, setLayers] = useState<string[] | null>(null), [picked, setPicked] = useState<string | null>(null);
+  const [burstState, setBurstState] = useState<number | null>(null);
   const [full, setFull] = useState(false), [idle, setIdle] = useState(false), [replay, setReplay] = useState(0);
   const root = useRef<HTMLDivElement>(null), i = Math.min(index, Math.max(0, slides.length - 1)), slide = slides[i], step = slide ? stepAt(slide, t) : 0;
   const st = useMemo(() => starts(slides), [slides]), sum = total(slides);
 
-  const jump = useCallback((n: number, at = 0) => { const k = Math.min(slides.length - 1, Math.max(0, n)); setIndex(k); setT(at); setLayers(null); setPicked(null); }, [slides.length]);
+  const jump = useCallback((n: number, at = 0) => { const k = Math.min(slides.length - 1, Math.max(0, n)); setIndex(k); setT(at); setLayers(null); setBurstState(null); setPicked(null); }, [slides.length]);
   const next = useCallback(() => {
     if (!slide) return;
     if (step < slide.steps.length) setT(timeOf(slide, step + 1) + 0.001); else if (i < slides.length - 1) jump(i + 1); else setPlaying(false);
@@ -78,8 +79,10 @@ export function Player({ courseId, slideId }: { courseId: string; slideId?: stri
   }, [next, prev, jump, i, slides.length, toggleFull, tool, picked, full]);
 
   if (!course || !slide) return <main className="center"><h1>{course ? 'These lessons are for members' : 'This course is not available'}</h1><p>{course ? 'Your current access does not include any slides in this course.' : 'It may be restricted, or the link may be out of date.'}</p><button className="btn primary" onClick={() => go('courses')}>See all courses</button></main>;
-  const cur = deck[i], is3d = slide.visual.type === 'scene' || slide.visual.type === 'cover', element = content.elements.find((e) => e.id === picked), strokes = ink[slide.id] ?? [];
+  const cur = deck[i], is3d = slide.visual.type === 'scene' || slide.visual.type === 'cover' || slide.visual.type === 'compare', element = content.elements.find((e) => e.id === picked), strokes = ink[slide.id] ?? [];
   const shownLayers = layers ?? (is3d ? latest(slide.steps, step, 'layers') ?? (slide.visual as { layers: string[] }).layers : []);
+  const burst = burstState, setBurst = setBurstState, exploded = (burst ?? latest(slide.steps, step, 'explode') ?? 0) > 0;
+  const canExplode = slide.visual.type === 'scene' && ['board', 'transformer', 'gland'].includes(slide.visual.scene);
   return (
     <div ref={root} className={`player ${full ? 'full' : ''} ${idle ? 'idle' : ''}`}>
       <header className="p-top">
@@ -93,11 +96,11 @@ export function Player({ courseId, slideId }: { courseId: string; slideId?: stri
         {course.modules.filter((m) => m.slides.length || m.locked).map((m) => <section key={m.id}><h3>{m.title}{m.locked && <Icon name="lock" size={14} />}</h3>
           {m.locked && <p className="fine">Members can open this module.</p>}
           {m.slides.map((s) => { const n = slides.indexOf(s); return <button key={s.id} className={n === i ? 'thumb cur' : 'thumb'} aria-current={n === i} onClick={() => jump(n)} ref={(el) => { if (el && n === i) el.scrollIntoView({ block: 'nearest' }); }}>
-            {outline ? <span className="o"><b className="num">{n + 1}</b>{s.title}</span> : <><b className="num">{n + 1}</b><span className="mini" aria-hidden="true"><SlideView slide={s} step={s.steps.length} elements={content.elements} thumb /></span><span className="sr">{s.title}</span></>}</button>; })}</section>)}
+            {outline ? <span className="o"><b className="num">{n + 1}</b>{s.title}</span> : <><b className="num">{n + 1}</b><span className="mini" aria-hidden="true" inert><SlideView slide={s} step={s.steps.length} elements={content.elements} thumb /></span><span className="sr">{s.title}</span></>}</button>; })}</section>)}
       </nav>}
       <main className="p-main">
         <div className="stage-area"><div className="stage">
-          <div key={`${slide.id}-${replay}`} className={`stage-in tr-${slide.transition}`}><SlideView slide={slide} step={step} elements={content.elements} layers={layers} selected={picked} onSelect={setPicked} /></div>
+          <div key={`${slide.id}-${replay}`} className={`stage-in tr-${slide.transition}`}><SlideView slide={slide} step={step} elements={content.elements} layers={layers} explode={burst} selected={picked} onSelect={setPicked} /></div>
           <Annotate tool={tool} color={color} strokes={strokes} onChange={(s) => setInk({ ...ink, [slide.id]: s })} />
           {element && <ElementPanel element={element} onClose={() => setPicked(null)} />}
         </div></div>
@@ -115,7 +118,7 @@ export function Player({ courseId, slideId }: { courseId: string; slideId?: stri
         <div className="p-ctl">
           <div>{!full && <Btn icon="rail" label="Slide list" on={rail} onClick={() => setRail(!rail)} />}<Btn icon="prev" label="Previous step (Left arrow)" onClick={prev} disabled={!i && !step} /><Btn icon={playing ? 'pause' : 'play'} label={playing ? 'Pause (Space)' : 'Play from this slide (Space)'} on={playing} onClick={() => setPlaying(!playing)} /><Btn icon="next" label="Next step (Right arrow)" onClick={next} disabled={i === slides.length - 1 && step >= slide.steps.length} />
             <span className="count"><b className="num">{i + 1} / {slides.length}</b><span className="num">{clock(st[i] + t)} / {clock(sum)}</span></span></div>
-          <div>{is3d && <Btn icon="layers" label="Trades" on={trades} onClick={() => setTrades(!trades)} />}<Btn icon="laser" label="Laser pointer (L)" on={tool === 'laser'} onClick={() => setTool(tool === 'laser' ? 'none' : 'laser')} /><Btn icon="pen" label="Pen (P)" on={tool === 'pen'} onClick={() => setTool(tool === 'pen' ? 'none' : 'pen')} /><Btn icon="notes" label="Speaker notes (N)" on={notes} onClick={() => setNotes(!notes)} /><Btn icon={full ? 'exit' : 'full'} label="Fullscreen (F)" on={full} onClick={toggleFull} /></div>
+          <div>{is3d && <Btn icon="layers" label="Trades" on={trades} onClick={() => setTrades(!trades)} />}{canExplode && <button type="button" className="btn small" aria-pressed={exploded} onClick={() => setBurst(exploded ? 0 : 1)}>{exploded ? 'Assemble' : 'Explode'}</button>}<Btn icon="laser" label="Laser pointer (L)" on={tool === 'laser'} onClick={() => setTool(tool === 'laser' ? 'none' : 'laser')} /><Btn icon="pen" label="Pen (P)" on={tool === 'pen'} onClick={() => setTool(tool === 'pen' ? 'none' : 'pen')} /><Btn icon="notes" label="Speaker notes (N)" on={notes} onClick={() => setNotes(!notes)} /><Btn icon={full ? 'exit' : 'full'} label="Fullscreen (F)" on={full} onClick={toggleFull} /></div>
         </div>
       </footer>
     </div>
