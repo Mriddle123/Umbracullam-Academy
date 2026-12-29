@@ -6,10 +6,9 @@ export function TradeToggles({ disciplines, layers, onChange }: { disciplines: D
     <div className="trades" role="group" aria-label="Show or hide trades">
       {trades.map((d) => {
         const on = layers.includes(d.id);
-        return <span key={d.id} className={on ? 'trade on' : 'trade'}>
-          <button aria-pressed={on} onClick={() => onChange(on ? layers.filter((x) => x !== d.id) : [...layers, d.id])}><i style={{ background: d.color }} />{d.short}</button>
-          <button className="only" aria-label={`Show only ${d.short}`} title={`Show only ${d.short}`} onClick={() => onChange([d.id])}>Only</button>
-        </span>;
+        // Click toggles a trade. Shift + click or double-click shows that trade alone.
+        return <button key={d.id} type="button" className={on ? 'trade on' : 'trade'} aria-pressed={on} title="Double-click to show only this trade" onDoubleClick={() => onChange([d.id])}
+          onClick={(e) => onChange(e.shiftKey ? [d.id] : on ? layers.filter((x) => x !== d.id) : [...layers, d.id])}><i style={{ background: d.color }} />{d.short}</button>;
       })}
       <button className="trade-all" onClick={() => onChange(trades.map((d) => d.id))}>Show all</button>
     </div>

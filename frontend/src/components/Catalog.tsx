@@ -10,12 +10,11 @@ export function CourseCard({ course }: { course: Course }) {
   const { content, patch } = useStore(), d = content.disciplines.find((x) => x.id === course.discipline)!;
   return (
     <article className="card">
+      <div className="card-top"><p className="disc"><i style={{ background: d.color }} />{d.name}</p><VisibilityTag value={course.visibility} name={course.title} onChange={(visibility) => void patch('courses', course.id, { visibility })} /></div>
       <a href={`#/courses/${course.id}`} className="card-img" tabIndex={-1} aria-hidden="true"><img src={asset(`fallback/course-${course.id}.jpg`)} alt="" loading="lazy" onError={(e) => { const i = e.currentTarget; if (!i.dataset.f) { i.dataset.f = '1'; i.src = asset('fallback/plenum-hero.jpg'); } }} /></a>
       <div className="card-body">
-        <p className="disc"><i style={{ background: d.color }} />{d.name}</p>
         <h3><a href={`#/courses/${course.id}`}>{course.title}</a></h3><p>{course.summary}</p>
         <p className="meta"><span>{course.level}</span><span><b className="num">{course.hours}</b> hours</span><span>{course.software.map((s) => content.software.find((x) => x.id === s)?.name.replace('Autodesk ', '')).join(', ')}</span></p>
-        <VisibilityTag value={course.visibility} name={course.title} onChange={(visibility) => void patch('courses', course.id, { visibility })} />
       </div>
     </article>
   );

@@ -94,6 +94,11 @@ export class Engine {
     const cache = new Map<string, WebGLUniformLocation | null>();
     return { p, u: (n) => { if (!cache.has(n)) cache.set(n, gl.getUniformLocation(p, n)); return cache.get(n)!; } };
   }
+  /** Replace the geometry and keep the camera where it is. */
+  swap(scene: Builder) {
+    const gl = this.gl; gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(scene.data), gl.STATIC_DRAW); this.parts = scene.parts; this.shadowKey = 'stale'; this.wake();
+  }
   /** Move the camera. Animated unless the person prefers reduced motion. */
   flyTo(c: Camera) { this.goal = { ...c }; if (this.still) this.now = { ...c }; this.wake(); }
   orbit(dx: number, dy: number) { this.goal.yaw -= dx * 0.3; this.goal.pitch = Math.max(-60, Math.min(70, this.goal.pitch + dy * 0.3)); this.wake(); }
@@ -172,5 +177,7 @@ export class Engine {
     const v = this.vp, w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; if (w <= 0) return null;
     return [((v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12]) / w) * 0.5 + 0.5, 0.5 - ((v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13]) / w) * 0.5];
   }
-  dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.gl.deleteBuffer(this.vbo); this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }
+  dispose() { this.dead = true; cancelAnimationFrame(this.raf); this.gl.deleteBuffer(this.vbo);
+    // React may reuse the canvas straight away in development, so free the context only once it has left the page.
+    setTimeout(() => { if (!this.canvas.isConnected) this.gl.getExtension('WEBGL_lose_context')?.loseContext(); }, 50); }
 }

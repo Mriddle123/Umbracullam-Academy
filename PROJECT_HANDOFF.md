@@ -551,3 +551,11 @@ Before packaging the `.zip` archive(s), verify and report that:
 * Visibility tags (*Admin Only*, *Member Only*, *Public*) and role preview switcher function end-to-end across UI and API routes.
 * Final `.zip` archive(s) include clean folder structure, zero `node_modules`/secrets bloat, and exact instructions to publish to GitHub.
 ~~~~
+
+## Layout update
+
+The interface now follows the blueprint layout: dark split hero with the 3D model in a framed card, pill filter panel above the course grid, dark card top bars and footer. The rules are in the "Blueprint layout" block at the end of `frontend/src/styles.css`. Content is unchanged.
+
+## LOD workbench
+
+The 3D model moved from the hero card to a workbench below it (`frontend/src/viewer/Workbench.tsx`), also used in the Building explorer. LOD 100, 200, 300, 350, 400 and 500 rebuild the geometry (`viewer/scenes.ts`) and change the element data (`frontend/src/data/lod.ts`). ELOD means element geometry and ILOD means element information. Trade buttons are pills; double-click or Shift + click shows one trade alone. Course slides use LOD 400. LOD 500 asset records are invented examples. LOD content is in the frontend code, not in the database or the Admin editor.
