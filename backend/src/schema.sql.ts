@@ -14,4 +14,4 @@ CREATE TABLE progress (client_id TEXT NOT NULL, course_id TEXT NOT NULL REFERENC
 CREATE INDEX modules_course ON modules(course_id, position);
 CREATE INDEX slides_module ON slides(module_id, position);
 CREATE INDEX inquiries_created ON inquiries(created_at);
-`];
+`, `ALTER TABLE slides ADD COLUMN ref TEXT NOT NULL DEFAULT '';`];

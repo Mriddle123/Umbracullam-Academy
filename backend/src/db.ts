@@ -27,7 +27,7 @@ export const one = (db: Db, sql: string, ...a: (string | number)[]) => db.prepar
 const j = JSON.stringify, p = (v: unknown) => JSON.parse(String(v));
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export const slideRow = (s: any): Row => ({ title: s.title, takeaway: s.takeaway, notes: s.notes, duration: s.duration, transition: s.transition, animate: Number(s.animate), visibility: s.visibility, steps: j(s.steps), visual: j(s.visual) });
+export const slideRow = (s: any): Row => ({ title: s.title, takeaway: s.takeaway, notes: s.notes, duration: s.duration, transition: s.transition, animate: Number(s.animate), visibility: s.visibility, steps: j(s.steps), visual: j(s.visual), ref: s.ref ?? '' });
 export function loadSeed(db: Db, force = false): boolean {
   if (one(db, 'SELECT 1 AS x FROM courses LIMIT 1') && !force) return false;
   const c = JSON.parse(readFileSync(new URL('../../shared/seed.json', import.meta.url), 'utf8'));
@@ -54,7 +54,7 @@ const drop = (r: Row, ...keys: string[]) => Object.fromEntries(Object.entries(r)
 export function readContent(db: Db) {
   const slides = all(db, 'SELECT * FROM slides ORDER BY position'), modules = all(db, 'SELECT * FROM modules ORDER BY position'), cs = all(db, 'SELECT * FROM course_software ORDER BY position');
   return {
-    version: 1,
+    version: 2,
     disciplines: all(db, 'SELECT * FROM disciplines ORDER BY position').map((r) => drop(r, 'position')),
     software: all(db, 'SELECT * FROM software ORDER BY position').map((r) => drop(r, 'position')),
     elements: all(db, 'SELECT * FROM hotspots ORDER BY position').map((r) => ({ ...drop(r, 'position'), specs: p(r.specs), rules: p(r.rules) })),

@@ -97,6 +97,12 @@ Left and Right: step. Shift with Left or Right: slide. Space: play or pause. F: 
 - SQLite uses the `node:sqlite` module, which Node 22 marks as experimental. Moving to PostgreSQL means replacing `backend/src/db.ts` and adapting the SQL in `app.ts` and `schema.sql.ts`.
 - Rate limits are held in memory and suit one server.
 
+## Electrical BIM course
+
+The 89-slide course follows the 24-module syllabus. Content is in `shared/content/electrical.mjs`, element data in `electrical-elements.mjs`, 3D scenes in `frontend/src/viewer/electrical.ts`, drawings in `frontend/src/player/Drawings.tsx` and calculators in `Calcs.tsx`.
+
+To add your own site photos or software screenshots, follow `PHOTO_LIST.md`. Upgrading an existing database: the server adds the new column by itself, then run `npm run seed -- --force` to load the course. This replaces edited content.
+
 ## Colors
 
 The interface palette is defined at the top of `frontend/src/styles.css`: primary `#4B2682`, secondary `#6D4AA3`, accent `#C98A1A`, background `#D8BFD8`, surface `#F6F4FA`, text `#1E1B29`. Trade colors in the 3D models identify services and are set separately.

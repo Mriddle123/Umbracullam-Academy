@@ -559,3 +559,12 @@ The interface now follows the blueprint layout: dark split hero with the 3D mode
 ## LOD workbench
 
 The 3D model moved from the hero card to a workbench below it (`frontend/src/viewer/Workbench.tsx`), also used in the Building explorer. LOD 100, 200, 300, 350, 400 and 500 rebuild the geometry (`viewer/scenes.ts`) and change the element data (`frontend/src/data/lod.ts`). ELOD means element geometry and ILOD means element information. Trade buttons are pills; double-click or Shift + click shows one trade alone. Course slides use LOD 400. LOD 500 asset records are invented examples. LOD content is in the frontend code, not in the database or the Admin editor.
+
+## Electrical BIM programme (new course)
+
+- **Course ID** `elec-bim`: 89 slides in 26 groups (M1 to M24, A1–A3, P1–P2), following `Electrical_BIM_Detailed_Course_Syllabus.md` rev 18. The older `elec-revit` introduction is unchanged.
+- **New visuals:** six 3D scenes (board, transformer, gland, office, earthing, room), exploded views, 17 vector drawings including working two-way switching and motor starter circuits, 5 calculators, and 2D/3D comparison slides.
+- **New slide types:** `drawing`, `calc`, `compare`. New fields: slide `ref`, step `explode`.
+- **Checked facts:** NEC 2026 moved load calculations from Article 220 to 120. Revit 2026 replaced wire types and sizes with cable types and sizes and removed built-in voltage drop.
+- **Not included:** real site photos, software screenshots and manufacturer catalogues or families. `PHOTO_LIST.md` lists one image for each slide. A file saved as `media/<slide id>.jpg` adds a Photo button to that slide.
+- **Still needed:** review of all technical values by a qualified electrical engineer; the owner's photos and screenshots; permission to use manufacturer material.

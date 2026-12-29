@@ -14,15 +14,16 @@ export const shape = (s: Record<string, Check>): Check => (v, n) => {
 };
 const pair: Check = (v, n) => list(str(3000), 2, 2)(v, n);
 export const tier = oneOf('public', 'member', 'admin');
-const ids = list(str(60), 40), scene = { scene: oneOf('plenum', 'riser'), camera: str(30, 1), layers: ids, show: opt(ids), hide: opt(ids), focus: opt(ids) };
+const ids = list(str(60), 40), scene = { scene: oneOf('plenum', 'riser', 'board', 'transformer', 'gland', 'office', 'earthing', 'room'), camera: str(30, 1), layers: ids, show: opt(ids), hide: opt(ids), focus: opt(ids), explode: opt(int(0, 1)) };
 const visuals: Record<string, Check> = {
   cover: shape({ type: str(20), ...scene }), scene: shape({ type: str(20), ...scene }), section: shape({ type: str(20) }),
+  drawing: shape({ type: str(20), name: str(40, 1) }), calc: shape({ type: str(20), name: str(40, 1) }), compare: shape({ type: str(20), name: str(40, 1), scene: scene.scene, camera: str(30, 1), layers: ids, left: str(80), right: str(80) }),
   table: shape({ type: str(20), head: list(str(100), 8, 1), rows: list(list(str(300), 8), 20) }), flow: shape({ type: str(20), nodes: list(pair, 8, 1) }),
   question: shape({ type: str(20), question: str(600, 1), options: list(str(300), 4, 2), answer: int(0, 3) }),
 };
 const visual: Check = (v, n) => { const c = visuals[String((v as { type?: string } | null)?.type)]; if (!c || !Object.hasOwn(visuals, String((v as { type: string }).type))) fail(n, 'has an unknown type'); c(v, n); };
-const step = shape({ text: str(500), layers: opt(ids), callouts: opt(ids), focus: opt(ids), show: opt(ids), hide: opt(ids), camera: opt(str(30)), upto: opt(int(0, 20)), reveal: opt(bool) });
-const slide = { title: str(140, 1), steps: list(step, 12), visual, takeaway: str(300), notes: str(6000), duration: int(5, 600), transition: oneOf('fade', 'push', 'zoom', 'none'), animate: bool, visibility: tier };
+const step = shape({ text: str(500), layers: opt(ids), callouts: opt(ids), focus: opt(ids), show: opt(ids), hide: opt(ids), camera: opt(str(30)), upto: opt(int(0, 20)), reveal: opt(bool), explode: opt(int(0, 1)) });
+const slide = { title: str(140, 1), steps: list(step, 12), visual, takeaway: str(300), notes: str(6000), ref: opt(str(400)), duration: int(5, 600), transition: oneOf('fade', 'push', 'zoom', 'none'), animate: bool, visibility: tier };
 export const slideNew = shape({ id: str(60, 3), ...slide });
 /** Every field is optional in a patch, but unknown fields are refused. */
 const partial = (s: Record<string, Check>) => shape(Object.fromEntries(Object.entries(s).map(([k, c]) => [k, opt(c)])));
